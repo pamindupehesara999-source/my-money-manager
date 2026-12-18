@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Money Manager</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#080d18;
+ color:white;
+}
+header{
+ background:#111c30;
+ padding:22px;
+ text-align:center;
+ border-bottom:2px solid #168cff;
+}
+header h2{color:#2196ff;margin:0}
+.container{padding:18px;max-width:800px;margin:auto}
+.cards{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:12px;
+}
+.card{
+ background:#142239;
+ padding:18px;
+ border-radius:12px;
+ border:1px solid #243c5d;
+}
+.card p{color:#aabbd1;font-size:13px}
+.card h2{color:#29a0ff}
+section{
+ background:#142239;
+ margin-top:20px;
+ padding:18px;
+ border-radius:12px;
+}
+input,select,button{
+ width:100%;
+ padding:13px;
+ margin:7px 0;
+ border-radius:7px;
+ border:none;
+}
+input,select{
+ background:#091426;
+ color:white;
+ border:1px solid #30496a;
+}
+button{
+ background:#168cff;
+ color:white;
+ font-weight:bold;
+ cursor:pointer;
+}
+.transaction{
+ background:#091426;
+ padding:12px;
+ margin:8px 0;
+ border-radius:8px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:8px;
+}
+.transaction button{
+ width:auto;
+ padding:7px 10px;
+ background:#d83c4b;
+}
+.green{color:#36d98a}
+.red{color:#ff6575}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>MY MONEY MANAGER</h2>
+<p>Personal Finance Dashboard | AED</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card">
+<p>TOTAL INCOME</p>
+<h2 id="income">AED 0</h2>
+</div>
+
+<div class="card">
+<p>TOTAL EXPENSES</p>
+<h2 id="expenses">AED 0</h2>
+</div>
+
+<div class="card">
+<p>AVAILABLE BALANCE</p>
+<h2 id="balance">AED 0</h2>
+</div>
+
+<div class="card">
+<p>TOTAL SAVINGS</p>
+<h2 id="savings">AED 0</h2>
+</div>
+</div>
+
+<section>
+<h3>📅 Select Month</h3>
+<input type="month" id="month">
+</section>
+
+<section>
+<h3>➕ Add Transaction</h3>
+
+<select id="type">
+<option value="Income">Income</option>
+<option value="Expense">Expense</option>
+</select>
+
+<select id="category">
+<option>Salary</option>
+<option>Overtime</option>
+<option>Tips</option>
+<option>Bonus</option>
+<option>Food</option>
+<option>Rent</option>
+<option>Transport</option>
+<option>Shopping</option>
+<option>Bills</option>
+<option>Entertainment</option>
+<option>Other</option>
+</select>
+
+<input id="amount" type="number" placeholder="Amount (AED)" min="0" step="0.01">
+
+<input id="description" placeholder="Description">
+
+<input id="date" type="date">
+
+<button onclick="addTransaction()">ADD TRANSACTION</button>
+</section>
+
+<section>
+<h3>📊 Transaction History</h3>
+<div id="history"></div>
+</section>
+
+</div>
+
+<script>
+
+let transactions=JSON.parse(
+ localStorage.getItem("moneyData")||"[]"
+);
+
+document.getElementById("month").value=
+new Date().toISOString().slice(0,7);
+
+document.getElementById("date").value=
+new Date().toISOString().slice(0,10);
+
+function addTransaction(){
+
+let type=document.getElementById("type").value;
+let category=document.getElementById("category").value;
+let amount=Number(document.getElementById("amount").value);
+let description=document.getElementById("description").value;
+let date=document.getElementById("date").value;
+
+if(!amount || amount<=0 || !date){
+ alert("Please enter a valid amount and date");
+ return;
+}
+
+transactions.push({
+ id:Date.now(),
+ type,category,amount,description,date
+});
+
+save();
+document.getElementById("amount").value="";
+document.getElementById("description").value="";
+render();
+}
+
+function save(){
+localStorage.setItem("moneyData",JSON.stringify(transactions));
+}
+
+function removeTransaction(id){
+if(confirm("Delete this transaction?")){
+transactions=transactions.filter(t=>t.id!==id);
+save();
+render();
+}
+}
+
+function render(){
+
+let month=document.getElementById("month").value;
+
+let filtered=transactions.filter(t=>t.date.startsWith(month));
+
+let income=filtered
+.filter(t=>t.type==="Income")
+.reduce((a,t)=>a+t.amount,0);
+
+let expenses=filtered
+.filter(t=>t.type==="Expense")
+.reduce((a,t)=>a+t.amount,0);
+
+let balance=income-expenses;
+
+document.getElementById("income").innerText="AED "+income.toFixed(2);
+document.getElementById("expenses").innerText="AED "+expenses.toFixed(2);
+document.getElementById("balance").innerText="AED "+balance.toFixed(2);
+document.getElementById("savings").innerText="AED "+Math.max(0,balance).toFixed(2);
+
+document.getElementById("history").innerHTML=
+filtered.slice().reverse().map(t=>`
+<div class="transaction">
+<div>
+<b>${t.category}</b><br>
+<small>${t.date} ${t.description||""}</small><br>
+<span class="${t.type==="Income"?"green":"red"}">
+${t.type==="Income"?"+":"-"} AED ${t.amount.toFixed(2)}
+</span>
+</div>
+<button onclick="removeTransaction(${t.id})">Delete</button>
+</div>
+`).join("") || "<p>No transactions yet.</p>";
+
+}
+
+document.getElementById("month").addEventListener("change",render);
+
+render();
+
+</script>
+
+</body>
+</html>
